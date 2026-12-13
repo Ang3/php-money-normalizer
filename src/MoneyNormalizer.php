@@ -43,6 +43,12 @@ final class MoneyNormalizer extends AbstractNormalizer
 
     public const CURRENCY_LISTS = ['iso', 'bitcoin', 'crypto'];
 
+    /**
+     * Currencies of the symbols shared by several currencies: with $currency, such a symbol is read in $currency (e.g.
+     * "$12" in CAD).
+     */
+    private const AMBIGUOUS_SYMBOL_CURRENCIES = ['USD', 'JPY', 'GBP'];
+
     private readonly Currencies $currencyList;
 
     private readonly NumberNormalizer $numbers;
@@ -58,6 +64,12 @@ final class MoneyNormalizer extends AbstractNormalizer
      * @var array<string, true>
      */
     private array $acceptedCodes = [];
+
+    /**
+     * Bounds of the amounts, as decimal strings, checked after the rounding to the decimals of the currency.
+     */
+    private readonly ?string $min;
+    private readonly ?string $max;
 
     /**
      * Currencies of the symbols detected in the values, among the currency lists.
@@ -119,15 +131,19 @@ final class MoneyNormalizer extends AbstractNormalizer
         }
 
         // The currency is removed by the detection; the other symbols are removed by the number normalizer
+        // The detected currency is removed by detect(): any other symbol left is an error, never silently dropped
         $this->numbers = new NumberNormalizer(
             decimalSeparator: $decimalSeparator,
             thousandsSeparators: $thousandsSeparators,
+            stripCurrencySymbols: false,
             currencyCodes: [],
             allowNegative: $allowNegative,
             output: NumberOutput::String,
-            min: $min,
-            max: $max,
         );
+        self::check(null === $min || null === $max || $min <= $max, 'max', 'The maximum must be greater than or equal to the minimum.');
+        self::check(null === $currency || [] === $this->acceptedCodes || isset($this->acceptedCodes[strtoupper($currency)]), 'currency', sprintf('The currency "%s" is not accepted.', (string) $currency));
+        $this->min = null === $min ? null : self::toDecimalString($min);
+        $this->max = null === $max ? null : self::toDecimalString($max);
     }
 
     public function normalize(mixed $value): mixed
@@ -136,17 +152,43 @@ final class MoneyNormalizer extends AbstractNormalizer
             return null;
         }
 
+        if (\is_bool($value)) {
+            return $this->reject($value, 'invalid_number', 'a boolean is not an amount');
+        }
+
+        // A Money object goes through the same checks as a written amount: currency, accepted currencies, bounds
         if ($value instanceof Money) {
-            return $this->format($value);
+            $code = $value->getCurrency()->getCode();
+
+            if (!$this->exists($code)) {
+                return $this->reject($value, 'unknown_currency', sprintf('the currency "%s" is unknown', $code));
+            }
+
+            // Already exact: never read again as a written number
+            [$amount, $detected, $decimal] = [null, $code, self::toDecimal($value->getAmount(), $this->currencyList->subunitFor($value->getCurrency()))];
+        } else {
+            $decimal = null;
+            $string = $this->stringify($value);
+
+            // A value badly encoded (e.g. Windows-1252) is read, so that its currency symbol is detected
+            if (!StringHelper::isUtf8($string)) {
+                $string = StringHelper::convertToUtf8($string, 'Windows-1252') ?? StringHelper::stripInvalidUtf8($string);
+            }
+
+            $amount = \is_int($value) || \is_float($value) ? $value : trim(StringHelper::normalizeSpaces($string));
+
+            if ('' === $amount) {
+                return null;
+            }
+
+            [$amount, $detected, $bySymbol] = \is_string($amount) && $this->detect ? $this->detect($amount) : [$amount, null, false];
+
+            // A symbol shared by several currencies ("$", "¥", "£") is read in the expected currency
+            if ($bySymbol && null !== $this->currency && \in_array($detected, self::AMBIGUOUS_SYMBOL_CURRENCIES, true)) {
+                $detected = strtoupper($this->currency);
+            }
         }
 
-        $amount = \is_int($value) || \is_float($value) ? $value : trim(StringHelper::normalizeSpaces($this->stringify($value)));
-
-        if ('' === $amount) {
-            return null;
-        }
-
-        [$amount, $detected] = \is_string($amount) && $this->detect ? $this->detect($amount) : [$amount, null];
         $expected = null === $this->currency ? null : strtoupper($this->currency);
 
         if (null !== $detected && null !== $expected && $detected !== $expected) {
@@ -167,10 +209,12 @@ final class MoneyNormalizer extends AbstractNormalizer
 
         $subunit = $this->currencyList->subunitFor($currency);
 
-        try {
-            $decimal = $this->numbers->normalize($amount);
-        } catch (NormalizationException $e) {
-            return $this->reject($value, 'invalid_number', rtrim($e->getMessage(), '.'));
+        if (null === $decimal) {
+            try {
+                $decimal = $this->numbers->normalize($amount);
+            } catch (NormalizationException $e) {
+                return $this->reject($value, 'invalid_number', rtrim($e->getMessage(), '.'));
+            }
         }
 
         if (!\is_string($decimal)) {
@@ -188,6 +232,16 @@ final class MoneyNormalizer extends AbstractNormalizer
             $decimal = $rounded;
         }
 
+        \assert(is_numeric($decimal));
+
+        if (null !== $this->min && bccomp($decimal, $this->min, $subunit + 1) < 0) {
+            return $this->reject($value, 'invalid_number', sprintf('the amount must be greater than or equal to %s', $this->min));
+        }
+
+        if (null !== $this->max && bccomp($decimal, $this->max, $subunit + 1) > 0) {
+            return $this->reject($value, 'invalid_number', sprintf('the amount must be lower than or equal to %s', $this->max));
+        }
+
         return $this->format(new Money(self::toMinorUnits($decimal, $subunit), $currency));
     }
 
@@ -199,24 +253,25 @@ final class MoneyNormalizer extends AbstractNormalizer
     /**
      * Finds a currency code or symbol at the start or the end of the value.
      *
-     * @return array{string, string|null} the amount without the currency, and the currency found
+     * @return array{string, string|null, bool} the amount without the currency, the currency found, and whether it was
+     *                                          found by its symbol
      */
     private function detect(string $value): array
     {
         // A code before ("EUR 12.50") or after ("0.5 BTC") the amount
         foreach (['/^([A-Za-z]{3,5})\s*([^A-Za-z].*)$/su' => [1, 2], '/^(.*[^A-Za-z])\s*([A-Za-z]{3,5})$/su' => [2, 1]] as $pattern => [$codeGroup, $amountGroup]) {
             if (1 === preg_match($pattern, $value, $matches) && $this->exists($matches[$codeGroup])) {
-                return [trim($matches[$amountGroup]), strtoupper($matches[$codeGroup])];
+                return [trim($matches[$amountGroup]), strtoupper($matches[$codeGroup]), false];
             }
         }
 
         foreach ($this->detectedSymbols as $symbol => $code) {
             if ('' !== $symbol && str_contains($value, $symbol)) {
-                return [trim(str_replace($symbol, '', $value)), $code];
+                return [trim(str_replace($symbol, '', $value)), $code, true];
             }
         }
 
-        return [$value, null];
+        return [$value, null, false];
     }
 
     /**
@@ -262,5 +317,17 @@ final class MoneyNormalizer extends AbstractNormalizer
             OnInvalid::Pass => $value,
             OnInvalid::Error => throw $this->invalid($value, 'invalid_amount', sprintf('The value is not a valid amount: %s.', $detail), ['expected' => 'an amount', 'reason' => $reason]),
         };
+    }
+
+    /**
+     * @return numeric-string
+     */
+    private static function toDecimalString(int|float $number): string
+    {
+        $string = \is_int($number) ? (string) $number : rtrim(rtrim(number_format($number, 14, '.', ''), '0'), '.');
+
+        \assert(is_numeric($string));
+
+        return $string;
     }
 }

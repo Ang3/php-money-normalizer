@@ -10,7 +10,12 @@ currency (2 for EUR, 0 for JPY, 3 for TND, 8 for BTC...).
 
 The currency is **detected** in the value — a code before or after the amount (`EUR 12.50`, `0.5 btc`) or a symbol
 (`12,50 €`) — when `$detect` is enabled, else it is `$currency`. A detected currency which differs from `$currency` is
-an error (`currency_mismatch`): an amount is never silently read in another currency.
+an error (`currency_mismatch`): an amount is never silently read in another currency. A symbol which is not the detected
+currency is an error too (`12 ₹` with `$currency: 'EUR'`). A symbol shared by several currencies (`$`, `¥`, `£`) is read in
+`$currency` when it is given (`$12` with `$currency: 'CAD'`).
+
+A `Money` object goes through the same checks (expected and accepted currencies, currency lists, bounds). A value badly
+encoded is read as Windows-1252, its symbol included.
 
 ## Parameters
 
@@ -25,7 +30,7 @@ an error (`currency_mismatch`): an amount is never silently read in another curr
 | `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` or `Auto` (see the number normalizer).                    |
 | `$thousandsSeparators` | `list<string>`          | `[]`                | Thousands separators.                                                    |
 | `$allowNegative`       | `bool`                  | `true`              | Accept negative amounts.                                                 |
-| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bounds of the amount (major units).                                      |
+| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bounds of the amount (major units), after the rounding to the decimals of the currency. |
 | `$format`              | `MoneyFormat`           | `Money`             | `Money` (object), `Minor` (int in minor units, or a numeric string beyond the int range), `Decimal` (`"1234.50"`) or `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
 | `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` or `Pass`.                                               |
 

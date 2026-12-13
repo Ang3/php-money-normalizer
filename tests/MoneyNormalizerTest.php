@@ -95,6 +95,43 @@ final class MoneyNormalizerTest extends TestCase
         }
     }
 
+    public function testFindingsOfTheReview(): void
+    {
+        // Another symbol than the detected or expected currency is never dropped
+        foreach ([
+            [new MoneyNormalizer(currency: 'EUR'), '12 ₹', 'invalid_number'],
+            [new MoneyNormalizer(symbols: ['€' => 'EUR']), '£12', 'missing_currency'],
+            [new MoneyNormalizer(), '€12 USD', 'invalid_number'],
+            [new MoneyNormalizer(currency: 'USD', detect: false), '12 €', 'invalid_number'],
+            [new MoneyNormalizer(currency: 'EUR'), true, 'invalid_number'],
+            [new MoneyNormalizer(currency: 'EUR', accepted: ['EUR']), Money::USD(100), 'currency_mismatch'],
+            [new MoneyNormalizer(format: MoneyFormat::Decimal), new Money(1, new \Money\Currency('XBT')), 'unknown_currency'],
+            [new MoneyNormalizer(currency: 'EUR', max: 999.99), '1000.00', 'invalid_number'],
+        ] as [$normalizer, $value, $reason]) {
+            try {
+                $normalizer->normalize($value);
+                self::fail(sprintf('The value was expected to be rejected (%s).', $reason));
+            } catch (NormalizationException $exception) {
+                self::assertSame($reason, $exception->reason());
+            }
+        }
+
+        // A value in Windows-1252, a Money object kept exact, a shared symbol read in the expected currency
+        self::assertSame(['amount' => '1200', 'currency' => 'EUR'], (new MoneyNormalizer(format: MoneyFormat::Array))->normalize("12 \x80"));
+        self::assertSame('12.50', (new MoneyNormalizer(decimalSeparator: DecimalSeparator::Comma, format: MoneyFormat::Decimal))->normalize(Money::EUR(1250)));
+        self::assertSame(['amount' => '1200', 'currency' => 'CAD'], (new MoneyNormalizer(currency: 'CAD', format: MoneyFormat::Array))->normalize('$12'));
+
+        // The bounds apply to the amount rounded to the decimals of the currency
+        self::assertSame('999.99', (new MoneyNormalizer(currency: 'EUR', rounding: Rounding::HalfUp, max: 999.99, format: MoneyFormat::Decimal))->normalize('999.994'));
+    }
+
+    public function testTheExpectedCurrencyMustBeAccepted(): void
+    {
+        $this->expectException(InvalidParameterException::class);
+
+        new MoneyNormalizer(currency: 'USD', accepted: ['EUR']);
+    }
+
     public function testInvalidParameters(): void
     {
         foreach ([

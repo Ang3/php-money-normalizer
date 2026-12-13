@@ -10,7 +10,12 @@ décimales de sa devise (2 pour EUR, 0 pour JPY, 3 pour TND, 8 pour BTC…).
 
 La devise est **détectée** dans la valeur — un code avant ou après le montant (`EUR 12.50`, `0.5 btc`) ou un symbole
 (`12,50 €`) — quand `$detect` est activé, sinon c'est `$currency`. Une devise détectée différente de `$currency` est une
-erreur (`currency_mismatch`) : un montant n'est jamais lu en silence dans une autre devise.
+erreur (`currency_mismatch`) : un montant n'est jamais lu en silence dans une autre devise. Un symbole qui n'est pas celui
+de la devise détectée est aussi une erreur (`12 ₹` avec `$currency: 'EUR'`). Un symbole partagé par plusieurs devises (`$`,
+`¥`, `£`) est lu dans `$currency` quand elle est donnée (`$12` avec `$currency: 'CAD'`).
+
+Un objet `Money` passe par les mêmes contrôles (devises attendue et acceptées, listes de devises, bornes). Une valeur mal
+encodée est lue en Windows-1252, symbole compris.
 
 ## Paramètres
 
@@ -25,7 +30,7 @@ erreur (`currency_mismatch`) : un montant n'est jamais lu en silence dans une au
 | `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` ou `Auto` (voir le normaliseur de nombres).               |
 | `$thousandsSeparators` | `list<string>`          | `[]`                | Séparateurs de milliers.                                                 |
 | `$allowNegative`       | `bool`                  | `true`              | Accepter les montants négatifs.                                          |
-| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bornes du montant (unités principales).                                  |
+| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bornes du montant (unités principales), après l'arrondi aux décimales de la devise. |
 | `$format`              | `MoneyFormat`           | `Money`             | `Money` (objet), `Minor` (entier en centimes, ou chaîne numérique au-delà des entiers), `Decimal` (`"1234.50"`) ou `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
 | `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` ou `Pass`.                                               |
 
