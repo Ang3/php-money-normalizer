@@ -1,0 +1,42 @@
+# Normaliseur de montants
+
+> 🇬🇧 [English version](../en/index.md)
+
+`MoneyNormalizer` transforme un montant et sa devise en objet `Money`, de façon exacte : le montant est lu sur ses
+chiffres par le `NumberNormalizer` de ang3/php-normalizer (toute notation), jamais via un flottant, et doit respecter les
+décimales de sa devise (2 pour EUR, 0 pour JPY, 3 pour TND, 8 pour BTC…).
+
+## Devise
+
+La devise est **détectée** dans la valeur — un code avant ou après le montant (`EUR 12.50`, `0.5 btc`) ou un symbole
+(`12,50 €`) — quand `$detect` est activé, sinon c'est `$currency`. Une devise détectée différente de `$currency` est une
+erreur (`currency_mismatch`) : un montant n'est jamais lu en silence dans une autre devise.
+
+## Paramètres
+
+| Paramètre              | Type                    | Défaut              | Description                                                              |
+|------------------------|-------------------------|---------------------|--------------------------------------------------------------------------|
+| `$currency`            | `?string`               | `null`              | Devise des montants sans devise détectée.                                |
+| `$detect`              | `bool`                  | `true`              | Détecter un code ou un symbole de devise dans les valeurs.               |
+| `$currencies`          | `list<string>`          | `['iso']`           | Listes de devises : `iso` (ISO 4217), `bitcoin` (XBT), `crypto` (moneyphp). |
+| `$accepted`            | `list<string>`          | `[]`                | Devises acceptées (toutes quand vide).                                   |
+| `$symbols`             | `array<string, string>` | `€` EUR, `$` USD, `£` GBP, `¥` JPY | Devise des symboles détectés dans les valeurs.            |
+| `$rounding`            | `Rounding`              | `Error`             | Plus de décimales que la devise : `Error`, `HalfUp`, `HalfEven`, `Down`, `Up`. |
+| `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` ou `Auto` (voir le normaliseur de nombres).               |
+| `$thousandsSeparators` | `list<string>`          | `[]`                | Séparateurs de milliers.                                                 |
+| `$allowNegative`       | `bool`                  | `true`              | Accepter les montants négatifs.                                          |
+| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bornes du montant (unités principales).                                  |
+| `$format`              | `MoneyFormat`           | `Money`             | `Money` (objet), `Minor` (entier en centimes, ou chaîne numérique au-delà des entiers), `Decimal` (`"1234.50"`) ou `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
+| `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` ou `Pass`.                                               |
+
+## Erreurs
+
+`invalid_amount`, avec le motif `reason` :
+
+| `reason`            | Signification                                                     |
+|---------------------|-------------------------------------------------------------------|
+| `invalid_number`    | Pas un montant, négatif refusé, hors bornes.                      |
+| `missing_currency`  | Aucune devise détectée et pas de `$currency`.                     |
+| `unknown_currency`  | Une devise non acceptée.                                          |
+| `currency_mismatch` | La devise détectée diffère de `$currency`.                        |
+| `too_precise`       | Plus de décimales que la devise, avec `Rounding::Error`.          |

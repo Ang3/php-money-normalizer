@@ -1,0 +1,42 @@
+# Money normalizer
+
+> 🇫🇷 [Version française](../fr/index.md)
+
+`MoneyNormalizer` turns an amount and its currency into a `Money` object, exactly: the amount is parsed on its digits by
+the `NumberNormalizer` of ang3/php-normalizer (any notation), never through a float, and must fit the decimals of its
+currency (2 for EUR, 0 for JPY, 3 for TND, 8 for BTC...).
+
+## Currency
+
+The currency is **detected** in the value — a code before or after the amount (`EUR 12.50`, `0.5 btc`) or a symbol
+(`12,50 €`) — when `$detect` is enabled, else it is `$currency`. A detected currency which differs from `$currency` is
+an error (`currency_mismatch`): an amount is never silently read in another currency.
+
+## Parameters
+
+| Parameter              | Type                    | Default             | Description                                                              |
+|------------------------|-------------------------|---------------------|--------------------------------------------------------------------------|
+| `$currency`            | `?string`               | `null`              | Currency of the amounts without detected currency.                       |
+| `$detect`              | `bool`                  | `true`              | Detect a currency code or symbol in the values.                          |
+| `$currencies`          | `list<string>`          | `['iso']`           | Currency lists: `iso` (ISO 4217), `bitcoin` (XBT), `crypto` (moneyphp).  |
+| `$accepted`            | `list<string>`          | `[]`                | Accepted currencies (all when empty).                                    |
+| `$symbols`             | `array<string, string>` | `€` EUR, `$` USD, `£` GBP, `¥` JPY | Currency of the symbols detected in the values.           |
+| `$rounding`            | `Rounding`              | `Error`             | More decimals than the currency: `Error`, `HalfUp`, `HalfEven`, `Down`, `Up`. |
+| `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` or `Auto` (see the number normalizer).                    |
+| `$thousandsSeparators` | `list<string>`          | `[]`                | Thousands separators.                                                    |
+| `$allowNegative`       | `bool`                  | `true`              | Accept negative amounts.                                                 |
+| `$min`, `$max`         | `int\|float\|null`      | `null`              | Bounds of the amount (major units).                                      |
+| `$format`              | `MoneyFormat`           | `Money`             | `Money` (object), `Minor` (int in minor units, or a numeric string beyond the int range), `Decimal` (`"1234.50"`) or `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
+| `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` or `Pass`.                                               |
+
+## Errors
+
+`invalid_amount`, with the `reason`:
+
+| `reason`            | Meaning                                                           |
+|---------------------|-------------------------------------------------------------------|
+| `invalid_number`    | Not an amount, negative when refused, out of bounds.              |
+| `missing_currency`  | No currency detected and no `$currency`.                          |
+| `unknown_currency`  | A currency not accepted.                                          |
+| `currency_mismatch` | The detected currency differs from `$currency`.                   |
+| `too_precise`       | More decimals than the currency, with `Rounding::Error`.          |
