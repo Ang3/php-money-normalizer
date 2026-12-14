@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PHP Money Normalizer (`ang3/php-money-normalizer`), namespace `Ang3\Component\Normalizer\Money\`: normalizers built on the core `ang3/php-normalizer` (sibling repository `../php-normalizer`, path repository in `composer.json` and volume in `compose.yaml` during development: replace it by the released version before publishing). Requires PHP >= 8.2.
+PHP Money Normalizer (`ang3/php-money-normalizer`), namespace `Ang3\Component\Normalizer\Money\`: normalizers built on the core `ang3/php-normalizer`. Requires PHP >= 8.2.
 
 Normalizer of amounts with their currency into exact money values (moneyphp/money), fiat or crypto.
 
