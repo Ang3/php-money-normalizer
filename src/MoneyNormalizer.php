@@ -131,12 +131,10 @@ final class MoneyNormalizer extends AbstractNormalizer
         }
 
         // The currency is removed by the detection; the other symbols are removed by the number normalizer
-        // The detected currency is removed by detect(): any other symbol left is an error, never silently dropped
+        // The detected currency is removed by detect(): any other symbol left is an invalid number, never silently dropped
         $this->numbers = new NumberNormalizer(
             decimalSeparator: $decimalSeparator,
             thousandsSeparators: $thousandsSeparators,
-            stripCurrencySymbols: false,
-            currencyCodes: [],
             allowNegative: $allowNegative,
             output: NumberOutput::String,
         );

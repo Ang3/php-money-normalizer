@@ -32,7 +32,7 @@
   },
   "require": {
     "php": ">=8.2",
-    "ang3/php-normalizer": "^0.1",
+    "ang3/php-normalizer": "^0.2",
     "ext-bcmath": "*",
     "moneyphp/money": "^4.5"
   },
