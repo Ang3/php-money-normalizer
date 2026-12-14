@@ -42,6 +42,8 @@ final class MoneyNormalizerTest extends TestCase
         yield 'bitcoin' => [$array(currencies: ['iso', 'bitcoin']), '0.00012345 XBT', ['amount' => '12345', 'currency' => 'XBT']];
         yield 'crypto' => [$array(currencies: ['crypto']), '1.5 ETH', ['amount' => '150000000', 'currency' => 'ETH']];
         yield 'rounding' => [$array(currency: 'EUR', rounding: Rounding::HalfUp), '1.235', ['amount' => '124', 'currency' => 'EUR']];
+        yield 'spreadsheet float artifact rounded' => [$array(currency: 'EUR', rounding: Rounding::HalfUp), '12.349999999999', ['amount' => '1235', 'currency' => 'EUR']];
+        yield 'truncation' => [$array(currency: 'EUR', decimalSeparator: DecimalSeparator::Comma, rounding: Rounding::Down), '12,349', ['amount' => '1234', 'currency' => 'EUR']];
         yield 'minor units' => [static fn (): MoneyNormalizer => new MoneyNormalizer(currency: 'EUR', format: MoneyFormat::Minor), '12.5', 1250];
         yield 'decimal' => [static fn (): MoneyNormalizer => new MoneyNormalizer(currency: 'EUR', format: MoneyFormat::Decimal), '12.5', '12.50'];
         yield 'negative decimal below one' => [static fn (): MoneyNormalizer => new MoneyNormalizer(currency: 'EUR', format: MoneyFormat::Decimal), '-0.05', '-0.05'];

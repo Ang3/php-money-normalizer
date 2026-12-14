@@ -27,10 +27,15 @@ Usage
 ```php
 use Ang3\Component\Normalizer\Money\MoneyNormalizer;
 use Ang3\Component\Normalizer\Number\DecimalSeparator;
+use Ang3\Component\Normalizer\Number\Rounding;
 
 $money = new MoneyNormalizer(currency: 'EUR', decimalSeparator: DecimalSeparator::Comma);
 $money->normalize('1 234,56 €'); // Money::EUR(123456)
 $money->normalize('1,234');      // error: EUR has at most 2 decimals
+
+// More decimals than the currency (e.g. a spreadsheet export): round them explicitly
+$rounded = new MoneyNormalizer(currency: 'EUR', rounding: Rounding::HalfUp);
+$rounded->normalize('12.349999999999'); // Money::EUR(1235)
 ```
 
 Documentation
