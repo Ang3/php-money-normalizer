@@ -31,8 +31,8 @@ use Money\Money;
  * fit the decimals of its currency.
  *
  * The currency is detected in the value ("12,50 €", "EUR 12.50", "0.5 BTC") when $detect is enabled, else it is
- * $currency; a detected currency which differs from $currency is an error. To read the currency of each amount in
- * another column of a dataset, give $currency from that column (e.g. "parameters_from_fields" in the ETL engine).
+ * $currency; a detected currency which differs from $currency is an error. When the currency of each
+ * amount comes from elsewhere, build a normalizer per currency.
  *
  * Errors: "invalid_amount", with the reason: "invalid_number", "missing_currency", "unknown_currency" (unknown or not
  * accepted), "currency_mismatch" or "too_precise".
