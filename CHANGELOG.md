@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `MoneyNormalizer::CURRENCY_LISTS`.
 - The accounting notations of negative amounts, `(12.50)` and `12.50-`, are disabled by default, as in
   `ang3/php-normalizer` 0.2; the new `$allowParentheses` and `$allowTrailingMinus` parameters enable them.
+- The symbols shared by several currencies (`$`, `£`, `¥`) are never guessed: without `$currency`, nor a currency
+  given by `$symbols`, they are an error with the new `ambiguous_currency` reason, instead of being read as USD, GBP and
+  JPY. `$symbols` only holds `€` by default; `MoneyNormalizer::AMBIGUOUS_SYMBOLS` keeps the most common readings.
 - Requires `ang3/php-normalizer` 0.2, whose number normalizer no longer strips the currencies: any currency symbol which
   is not the detected one is an invalid number.
 

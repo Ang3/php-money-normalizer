@@ -32,18 +32,22 @@ use Money\Money;
  * $currency; a detected currency which differs from $currency is an error. When the currency of each
  * amount comes from elsewhere, build a normalizer per currency.
  *
- * Errors: "invalid_amount", with the reason: "invalid_number", "missing_currency", "unknown_currency" (unknown or not
- * accepted), "currency_mismatch" or "too_precise".
+ * Errors: "invalid_amount", with the reason: "invalid_number", "missing_currency", "ambiguous_currency" (symbol shared by
+ * several currencies), "unknown_currency" (unknown or not accepted), "currency_mismatch" or "too_precise".
  */
 final class MoneyNormalizer extends AbstractNormalizer
 {
-    public const SYMBOLS = ['€' => 'EUR', '$' => 'USD', '£' => 'GBP', '¥' => 'JPY'];
+    /**
+     * The symbols detected by default: those of a single currency.
+     */
+    public const SYMBOLS = ['€' => 'EUR'];
 
     /**
-     * Currencies of the symbols shared by several currencies: with $currency, such a symbol is read in $currency (e.g.
-     * "$12" in CAD).
+     * The symbols shared by several currencies ("$": dollars of the United States, Canada, Australia, Mexico...; "£";
+     * "¥": yen and yuan), with their most common reading. Without $currency, such a symbol is an error unless $symbols
+     * gives its currency (e.g. [...self::SYMBOLS, ...self::AMBIGUOUS_SYMBOLS]); with $currency, it is read in $currency.
      */
-    private const AMBIGUOUS_SYMBOL_CURRENCIES = ['USD', 'JPY', 'GBP'];
+    public const AMBIGUOUS_SYMBOLS = ['$' => 'USD', '£' => 'GBP', '¥' => 'JPY'];
 
     private readonly Currencies $currencyList;
 
@@ -77,7 +81,7 @@ final class MoneyNormalizer extends AbstractNormalizer
     /**
      * @param list<CurrencyList>    $currencies          currency lists: ISO 4217, Bitcoin (XBT), crypto
      * @param list<string>          $accepted            accepted currency codes (all when empty)
-     * @param array<string, string> $symbols             currency of the symbols detected in the values
+     * @param array<string, string> $symbols             currency of the symbols detected in the values (see self::AMBIGUOUS_SYMBOLS)
      * @param list<string>          $thousandsSeparators see the number normalizer
      */
     public function __construct(
@@ -174,10 +178,15 @@ final class MoneyNormalizer extends AbstractNormalizer
                 return null;
             }
 
-            [$amount, $detected, $bySymbol] = \is_string($amount) && $this->detect ? $this->detect($amount) : [$amount, null, false];
+            [$amount, $detected, $symbol] = \is_string($amount) && $this->detect ? $this->detect($amount) : [$amount, null, null];
 
-            // A symbol shared by several currencies ("$", "¥", "£") is read in the expected currency
-            if ($bySymbol && null !== $this->currency && \in_array($detected, self::AMBIGUOUS_SYMBOL_CURRENCIES, true)) {
+            // A symbol shared by several currencies ("$", "¥", "£") and not given by $symbols is read in the expected
+            // currency, never guessed
+            if (null !== $symbol && null === $detected) {
+                if (null === $this->currency) {
+                    return $this->reject($value, 'ambiguous_currency', sprintf('the symbol "%s" is shared by several currencies', $symbol));
+                }
+
                 $detected = strtoupper($this->currency);
             }
         }
@@ -246,25 +255,32 @@ final class MoneyNormalizer extends AbstractNormalizer
     /**
      * Finds a currency code or symbol at the start or the end of the value.
      *
-     * @return array{string, string|null, bool} the amount without the currency, the currency found, and whether it was
-     *                                          found by its symbol
+     * @return array{string, string|null, string|null} the amount without the currency, the currency found (null for an
+     *                                                 ambiguous symbol), and the symbol found
      */
     private function detect(string $value): array
     {
         // A code before ("EUR 12.50") or after ("0.5 BTC") the amount
         foreach (['/^([A-Za-z]{3,5})\s*([^A-Za-z].*)$/su' => [1, 2], '/^(.*[^A-Za-z])\s*([A-Za-z]{3,5})$/su' => [2, 1]] as $pattern => [$codeGroup, $amountGroup]) {
             if (1 === preg_match($pattern, $value, $matches) && $this->exists($matches[$codeGroup])) {
-                return [trim($matches[$amountGroup]), strtoupper($matches[$codeGroup]), false];
+                return [trim($matches[$amountGroup]), strtoupper($matches[$codeGroup]), null];
             }
         }
 
         foreach ($this->detectedSymbols as $symbol => $code) {
             if ('' !== $symbol && str_contains($value, $symbol)) {
-                return [trim(str_replace($symbol, '', $value)), $code, true];
+                return [trim(str_replace((string) $symbol, '', $value)), $code, (string) $symbol];
             }
         }
 
-        return [$value, null, false];
+        // An ambiguous symbol without currency
+        foreach (array_keys(self::AMBIGUOUS_SYMBOLS) as $symbol) {
+            if (str_contains($value, $symbol)) {
+                return [trim(str_replace($symbol, '', $value)), null, $symbol];
+            }
+        }
+
+        return [$value, null, null];
     }
 
     /**

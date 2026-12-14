@@ -11,8 +11,13 @@ currency (2 for EUR, 0 for JPY, 3 for TND, 8 for BTC...).
 The currency is **detected** in the value — a code before or after the amount (`EUR 12.50`, `0.5 btc`) or a symbol
 (`12,50 €`) — when `$detect` is enabled, else it is `$currency`. A detected currency which differs from `$currency` is
 an error (`currency_mismatch`): an amount is never silently read in another currency. A symbol which is not the detected
-currency is an error too (`12 ₹` with `$currency: 'EUR'`). A symbol shared by several currencies (`$`, `¥`, `£`) is read in
-`$currency` when it is given (`$12` with `$currency: 'CAD'`).
+currency is an error too (`12 ₹` with `$currency: 'EUR'`).
+
+A symbol shared by several currencies (`$`: dollars of the United States, Canada, Australia, Mexico…; `£`; `¥`: yen and
+yuan) is **never guessed**: it is read in `$currency` when it is given (`$12` with `$currency: 'CAD'`), else in the
+currency `$symbols` gives it (`symbols: ['$' => 'AUD']`), else it is an error (`ambiguous_currency`).
+`MoneyNormalizer::AMBIGUOUS_SYMBOLS` holds their most common reading (`$` USD, `£` GBP, `¥` JPY), for the sources
+using it: `symbols: [...MoneyNormalizer::SYMBOLS, ...MoneyNormalizer::AMBIGUOUS_SYMBOLS]`.
 
 A `Money` object goes through the same checks (expected and accepted currencies, currency lists, bounds). A value badly
 encoded is read as Windows-1252, its symbol included.
@@ -45,7 +50,7 @@ For spreadsheet exports, prefer `HalfUp` to truncation: the extra decimals usual
 | `$detect`              | `bool`                  | `true`              | Detect a currency code or symbol in the values.                          |
 | `$currencies`          | `list<CurrencyList>`    | `[CurrencyList::Iso]` | Currency lists: `Iso` (ISO 4217), `Bitcoin` (XBT), `Crypto` (moneyphp). |
 | `$accepted`            | `list<string>`          | `[]`                | Accepted currencies (all when empty).                                    |
-| `$symbols`             | `array<string, string>` | `€` EUR, `$` USD, `£` GBP, `¥` JPY | Currency of the symbols detected in the values.           |
+| `$symbols`             | `array<string, string>` | `€` EUR             | Currency of the symbols detected in the values, ambiguous ones included (see above). |
 | `$rounding`            | `Rounding`              | `Error`             | More decimals than the currency: `Error`, `HalfUp`, `HalfEven`, `Down`, `Up`. |
 | `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` or `Auto` (see the number normalizer).                    |
 | `$thousandsSeparators` | `list<string>`          | `[]`                | Thousands separators.                                                    |
@@ -64,6 +69,7 @@ For spreadsheet exports, prefer `HalfUp` to truncation: the extra decimals usual
 |---------------------|-------------------------------------------------------------------|
 | `invalid_number`    | Not an amount, negative when refused, out of bounds.              |
 | `missing_currency`  | No currency detected and no `$currency`.                          |
+| `ambiguous_currency` | A symbol shared by several currencies (`$`, `£`, `¥`), without `$currency` nor `$symbols` giving its currency. |
 | `unknown_currency`  | A currency not accepted.                                          |
 | `currency_mismatch` | The detected currency differs from `$currency`.                   |
 | `too_precise`       | More decimals than the currency, with `Rounding::Error`.          |

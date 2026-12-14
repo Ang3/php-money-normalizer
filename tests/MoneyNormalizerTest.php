@@ -36,7 +36,7 @@ final class MoneyNormalizerTest extends TestCase
         yield 'code after, lower case' => [$array(), '12.50 usd', ['amount' => '1250', 'currency' => 'USD']];
         yield 'parentheses negative' => [$array(currency: 'EUR', allowParentheses: true), '(12.50)', ['amount' => '-1250', 'currency' => 'EUR']];
         yield 'trailing minus' => [$array(currency: 'EUR', allowTrailingMinus: true), '12.50-', ['amount' => '-1250', 'currency' => 'EUR']];
-        yield 'yen without decimals' => [$array(thousandsSeparators: [',']), '¥1,500', ['amount' => '1500', 'currency' => 'JPY']];
+        yield 'yen without decimals' => [$array(currency: 'JPY', thousandsSeparators: [',']), '¥1,500', ['amount' => '1500', 'currency' => 'JPY']];
         yield 'dinar with 3 decimals' => [$array(), '1.234 TND', ['amount' => '1234', 'currency' => 'TND']];
         yield 'integer' => [$array(currency: 'EUR'), 1999, ['amount' => '199900', 'currency' => 'EUR']];
         yield 'float' => [$array(currency: 'EUR'), 19.99, ['amount' => '1999', 'currency' => 'EUR']];
@@ -105,7 +105,10 @@ final class MoneyNormalizerTest extends TestCase
         // Another symbol than the detected or expected currency is never dropped
         foreach ([
             [new MoneyNormalizer(currency: 'EUR'), '12 ₹', 'invalid_number'],
-            [new MoneyNormalizer(symbols: ['€' => 'EUR']), '£12', 'missing_currency'],
+            [new MoneyNormalizer(symbols: ['€' => 'EUR']), '£12', 'ambiguous_currency'],
+            [new MoneyNormalizer(), '$12', 'ambiguous_currency'],
+            [new MoneyNormalizer(), '12 ¥', 'ambiguous_currency'],
+            [new MoneyNormalizer(currency: 'USD', symbols: ['$' => 'CAD']), '$12', 'currency_mismatch'],
             [new MoneyNormalizer(), '€12 USD', 'invalid_number'],
             [new MoneyNormalizer(currency: 'USD', detect: false), '12 €', 'invalid_number'],
             [new MoneyNormalizer(currency: 'EUR'), true, 'invalid_number'],
@@ -125,6 +128,9 @@ final class MoneyNormalizerTest extends TestCase
         self::assertSame(['amount' => '1200', 'currency' => 'EUR'], (new MoneyNormalizer(format: MoneyFormat::Array))->normalize("12 \x80"));
         self::assertSame('12.50', (new MoneyNormalizer(decimalSeparator: DecimalSeparator::Comma, format: MoneyFormat::Decimal))->normalize(Money::EUR(1250)));
         self::assertSame(['amount' => '1200', 'currency' => 'CAD'], (new MoneyNormalizer(currency: 'CAD', format: MoneyFormat::Array))->normalize('$12'));
+        // The currency of the ambiguous symbols given for a source, or their most common reading
+        self::assertSame(['amount' => '1200', 'currency' => 'AUD'], (new MoneyNormalizer(symbols: ['$' => 'AUD'], format: MoneyFormat::Array))->normalize('$12'));
+        self::assertSame(['amount' => '1200', 'currency' => 'USD'], (new MoneyNormalizer(symbols: [...MoneyNormalizer::SYMBOLS, ...MoneyNormalizer::AMBIGUOUS_SYMBOLS], format: MoneyFormat::Array))->normalize('$12'));
 
         // The bounds apply to the amount rounded to the decimals of the currency
         self::assertSame('999.99', (new MoneyNormalizer(currency: 'EUR', rounding: Rounding::HalfUp, max: 999.99, format: MoneyFormat::Decimal))->normalize('999.994'));
