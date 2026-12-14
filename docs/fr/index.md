@@ -17,6 +17,26 @@ de la devise détectée est aussi une erreur (`12 ₹` avec `$currency: 'EUR'`).
 Un objet `Money` passe par les mêmes contrôles (devises attendue et acceptées, listes de devises, bornes). Une valeur mal
 encodée est lue en Windows-1252, symbole compris.
 
+## Décimales
+
+Un montant doit respecter les décimales de sa devise (2 pour EUR, 0 pour JPY, 3 pour TND, 8 pour BTC). Par défaut, des
+décimales en trop sont une erreur (`too_precise`) : arrondir un montant le modifie en silence. Quand la source est
+connue pour donner plus de décimales, choisissez l'arrondi explicitement :
+
+```php
+use Ang3\Component\Normalizer\Number\Rounding;
+
+// "12.345" → 12,35 € : demi à l'opposé de zéro
+new MoneyNormalizer(currency: 'EUR', rounding: Rounding::HalfUp);
+// "12,349" → 12,34 € : troncature, vers zéro
+new MoneyNormalizer(currency: 'EUR', decimalSeparator: DecimalSeparator::Comma, rounding: Rounding::Down);
+```
+
+`HalfEven` (arrondi bancaire) et `Up` (à l'opposé de zéro) sont aussi disponibles.
+
+Pour les exports de tableur, préférez `HalfUp` à la troncature : les décimales en trop viennent en général d'artefacts de
+calcul en virgule flottante (`12.349999999999` pour 12,35), que `HalfUp` ramène à 12,35 alors que `Down` donnerait 12,34.
+
 ## Paramètres
 
 | Paramètre              | Type                    | Défaut              | Description                                                              |

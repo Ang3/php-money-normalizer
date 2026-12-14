@@ -17,6 +17,26 @@ currency is an error too (`12 ₹` with `$currency: 'EUR'`). A symbol shared by 
 A `Money` object goes through the same checks (expected and accepted currencies, currency lists, bounds). A value badly
 encoded is read as Windows-1252, its symbol included.
 
+## Decimals
+
+An amount must fit the decimals of its currency (2 for EUR, 0 for JPY, 3 for TND, 8 for BTC). By default, more decimals
+are an error (`too_precise`): rounding an amount silently changes it. When the source is known to give more decimals,
+choose the rounding explicitly:
+
+```php
+use Ang3\Component\Normalizer\Number\Rounding;
+
+// "12.345" → 12.35 €: half away from zero
+new MoneyNormalizer(currency: 'EUR', rounding: Rounding::HalfUp);
+// "12,349" → 12.34 €: truncation, toward zero
+new MoneyNormalizer(currency: 'EUR', decimalSeparator: DecimalSeparator::Comma, rounding: Rounding::Down);
+```
+
+`HalfEven` (banker's rounding) and `Up` (away from zero) are also available.
+
+For spreadsheet exports, prefer `HalfUp` to truncation: the extra decimals usually come from floating point artifacts
+(`12.349999999999` for 12.35), which `HalfUp` reads back as 12.35 while `Down` would give 12.34.
+
 ## Parameters
 
 | Parameter              | Type                    | Default             | Description                                                              |
