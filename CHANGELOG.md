@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The currency lists are a list of `CurrencyList` enums (`CurrencyList::Iso`, `Bitcoin`, `Crypto`), which replaces
   `MoneyNormalizer::CURRENCY_LISTS`.
+- The accounting notations of negative amounts, `(12.50)` and `12.50-`, are disabled by default, as in
+  `ang3/php-normalizer` 0.2; the new `$allowParentheses` and `$allowTrailingMinus` parameters enable them.
 - Requires `ang3/php-normalizer` 0.2, whose number normalizer no longer strips the currencies: any currency symbol which
   is not the detected one is an invalid number.
 

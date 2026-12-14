@@ -10,7 +10,8 @@ PHP Money Normalizer
 
 A [normalizer](https://github.com/Ang3/php-normalizer) of **amounts with their currency** into exact money values of
 [moneyphp/money](https://github.com/moneyphp/money): fiat currencies (ISO 4217) and crypto currencies, with the decimals
-of each currency, from dirty notations ("1 234,56 €", "EUR 12.50", "(12.50)", "0.5 BTC").
+of each currency, from dirty notations ("1 234,56 €", "EUR 12.50", "0.5 BTC", and on demand the accounting notations "(12.50)" and
+"12.50-").
 
 Installation
 ------------

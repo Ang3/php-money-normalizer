@@ -50,6 +50,8 @@ calcul en virgule flottante (`12.349999999999` pour 12,35), que `HalfUp` ramène
 | `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` ou `Auto` (voir le normaliseur de nombres).               |
 | `$thousandsSeparators` | `list<string>`          | `[]`                | Séparateurs de milliers.                                                 |
 | `$allowNegative`       | `bool`                  | `true`              | Accepter les montants négatifs.                                          |
+| `$allowParentheses`    | `bool`                  | `false`             | Accepter `(12.50)` comme -12.50 (notation comptable : états financiers, format « Comptabilité » des tableurs). |
+| `$allowTrailingMinus`  | `bool`                  | `false`             | Accepter `12.50-` comme -12.50 (signe moins après le montant, exports de certains ERP). |
 | `$min`, `$max`         | `int\|float\|null`      | `null`              | Bornes du montant (unités principales), après l'arrondi aux décimales de la devise. |
 | `$format`              | `MoneyFormat`           | `Money`             | `Money` (objet), `Minor` (entier en centimes, ou chaîne numérique au-delà des entiers), `Decimal` (`"1234.50"`) ou `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
 | `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` ou `Pass`.                                               |

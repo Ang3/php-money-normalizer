@@ -34,8 +34,8 @@ final class MoneyNormalizerTest extends TestCase
         yield 'French notation with symbol' => [$array(decimalSeparator: DecimalSeparator::Comma), "1\u{202F}234,56\u{00A0}€", ['amount' => '123456', 'currency' => 'EUR']];
         yield 'code before' => [$array(), 'EUR 12.50', ['amount' => '1250', 'currency' => 'EUR']];
         yield 'code after, lower case' => [$array(), '12.50 usd', ['amount' => '1250', 'currency' => 'USD']];
-        yield 'parentheses negative' => [$array(currency: 'EUR'), '(12.50)', ['amount' => '-1250', 'currency' => 'EUR']];
-        yield 'trailing minus' => [$array(currency: 'EUR'), '12.50-', ['amount' => '-1250', 'currency' => 'EUR']];
+        yield 'parentheses negative' => [$array(currency: 'EUR', allowParentheses: true), '(12.50)', ['amount' => '-1250', 'currency' => 'EUR']];
+        yield 'trailing minus' => [$array(currency: 'EUR', allowTrailingMinus: true), '12.50-', ['amount' => '-1250', 'currency' => 'EUR']];
         yield 'yen without decimals' => [$array(thousandsSeparators: [',']), '¥1,500', ['amount' => '1500', 'currency' => 'JPY']];
         yield 'dinar with 3 decimals' => [$array(), '1.234 TND', ['amount' => '1234', 'currency' => 'TND']];
         yield 'integer' => [$array(currency: 'EUR'), 1999, ['amount' => '199900', 'currency' => 'EUR']];
@@ -82,6 +82,8 @@ final class MoneyNormalizerTest extends TestCase
         yield 'not accepted' => [new MoneyNormalizer(accepted: ['EUR']), '12.50 USD', 'unknown_currency'];
         yield 'not an amount' => [new MoneyNormalizer(currency: 'EUR'), 'twelve', 'invalid_number'];
         yield 'negative refused' => [new MoneyNormalizer(currency: 'EUR', allowNegative: false), '-1', 'invalid_number'];
+        yield 'parentheses not allowed by default' => [new MoneyNormalizer(currency: 'EUR'), '(12.50)', 'invalid_number'];
+        yield 'trailing minus not allowed by default' => [new MoneyNormalizer(currency: 'EUR'), '12.50-', 'invalid_number'];
         yield 'above max' => [new MoneyNormalizer(currency: 'EUR', max: 999), '1000', 'invalid_number'];
     }
 

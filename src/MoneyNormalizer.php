@@ -24,8 +24,9 @@ use Money\Money;
 
 /**
  * Normalizes an amount and its currency into a Money object of moneyphp/money, exactly: the amount is parsed on its
- * digits by the number normalizer (any notation: "1 234,56 €", "(12.50)", "12.50-"...), never through a float, and must
- * fit the decimals of its currency.
+ * digits by the number normalizer (any notation: "1 234,56 €", "-12.50"...), never through a float, and must fit the
+ * decimals of its currency. The accounting notations of negative amounts, "(12.50)" ($allowParentheses) and "12.50-"
+ * ($allowTrailingMinus), are disabled by default, as for the number normalizer.
  *
  * The currency is detected in the value ("12,50 €", "EUR 12.50", "0.5 BTC") when $detect is enabled, else it is
  * $currency; a detected currency which differs from $currency is an error. When the currency of each
@@ -89,6 +90,8 @@ final class MoneyNormalizer extends AbstractNormalizer
         DecimalSeparator $decimalSeparator = DecimalSeparator::Dot,
         array $thousandsSeparators = [],
         bool $allowNegative = true,
+        bool $allowParentheses = false,
+        bool $allowTrailingMinus = false,
         int|float|null $min = null,
         int|float|null $max = null,
         private readonly MoneyFormat $format = MoneyFormat::Money,
@@ -126,6 +129,8 @@ final class MoneyNormalizer extends AbstractNormalizer
             decimalSeparator: $decimalSeparator,
             thousandsSeparators: $thousandsSeparators,
             allowNegative: $allowNegative,
+            allowParentheses: $allowParentheses,
+            allowTrailingMinus: $allowTrailingMinus,
             output: NumberOutput::String,
         );
         self::check(null === $min || null === $max || $min <= $max, 'max', 'The maximum must be greater than or equal to the minimum.');

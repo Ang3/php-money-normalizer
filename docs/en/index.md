@@ -50,6 +50,8 @@ For spreadsheet exports, prefer `HalfUp` to truncation: the extra decimals usual
 | `$decimalSeparator`    | `DecimalSeparator`      | `Dot`               | `Dot`, `Comma` or `Auto` (see the number normalizer).                    |
 | `$thousandsSeparators` | `list<string>`          | `[]`                | Thousands separators.                                                    |
 | `$allowNegative`       | `bool`                  | `true`              | Accept negative amounts.                                                 |
+| `$allowParentheses`    | `bool`                  | `false`             | Accept `(12.50)` as -12.50 (accounting notation: accounting statements, "Accounting" format of spreadsheets). |
+| `$allowTrailingMinus`  | `bool`                  | `false`             | Accept `12.50-` as -12.50 (minus sign after the amount, exports of some ERP). |
 | `$min`, `$max`         | `int\|float\|null`      | `null`              | Bounds of the amount (major units), after the rounding to the decimals of the currency. |
 | `$format`              | `MoneyFormat`           | `Money`             | `Money` (object), `Minor` (int in minor units, or a numeric string beyond the int range), `Decimal` (`"1234.50"`) or `Array` (`["amount" => "123450", "currency" => "EUR"]`). |
 | `$onInvalid`           | `OnInvalid`             | `Error`             | `Error`, `Null` or `Pass`.                                               |
