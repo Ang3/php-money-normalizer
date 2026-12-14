@@ -43,7 +43,7 @@ For spreadsheet exports, prefer `HalfUp` to truncation: the extra decimals usual
 |------------------------|-------------------------|---------------------|--------------------------------------------------------------------------|
 | `$currency`            | `?string`               | `null`              | Currency of the amounts without detected currency.                       |
 | `$detect`              | `bool`                  | `true`              | Detect a currency code or symbol in the values.                          |
-| `$currencies`          | `list<string>`          | `['iso']`           | Currency lists: `iso` (ISO 4217), `bitcoin` (XBT), `crypto` (moneyphp).  |
+| `$currencies`          | `list<CurrencyList>`    | `[CurrencyList::Iso]` | Currency lists: `Iso` (ISO 4217), `Bitcoin` (XBT), `Crypto` (moneyphp). |
 | `$accepted`            | `list<string>`          | `[]`                | Accepted currencies (all when empty).                                    |
 | `$symbols`             | `array<string, string>` | `€` EUR, `$` USD, `£` GBP, `¥` JPY | Currency of the symbols detected in the values.           |
 | `$rounding`            | `Rounding`              | `Error`             | More decimals than the currency: `Error`, `HalfUp`, `HalfEven`, `Down`, `Up`. |

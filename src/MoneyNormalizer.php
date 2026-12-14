@@ -19,9 +19,6 @@ use Ang3\Component\Normalizer\OnInvalid;
 use Ang3\Component\Normalizer\Text\StringHelper;
 use Money\Currencies;
 use Money\Currencies\AggregateCurrencies;
-use Money\Currencies\BitcoinCurrencies;
-use Money\Currencies\CryptoCurrencies;
-use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Money;
 
@@ -40,8 +37,6 @@ use Money\Money;
 final class MoneyNormalizer extends AbstractNormalizer
 {
     public const SYMBOLS = ['€' => 'EUR', '$' => 'USD', '£' => 'GBP', '¥' => 'JPY'];
-
-    public const CURRENCY_LISTS = ['iso', 'bitcoin', 'crypto'];
 
     /**
      * Currencies of the symbols shared by several currencies: with $currency, such a symbol is read in $currency (e.g.
@@ -79,7 +74,7 @@ final class MoneyNormalizer extends AbstractNormalizer
     private array $detectedSymbols = [];
 
     /**
-     * @param list<string>          $currencies          currency lists: "iso" (ISO 4217), "bitcoin" (XBT), "crypto"
+     * @param list<CurrencyList>    $currencies          currency lists: ISO 4217, Bitcoin (XBT), crypto
      * @param list<string>          $accepted            accepted currency codes (all when empty)
      * @param array<string, string> $symbols             currency of the symbols detected in the values
      * @param list<string>          $thousandsSeparators see the number normalizer
@@ -87,7 +82,7 @@ final class MoneyNormalizer extends AbstractNormalizer
     public function __construct(
         private readonly ?string $currency = null,
         private readonly bool $detect = true,
-        private readonly array $currencies = ['iso'],
+        private readonly array $currencies = [CurrencyList::Iso],
         array $accepted = [],
         array $symbols = self::SYMBOLS,
         private readonly Rounding $rounding = Rounding::Error,
@@ -99,20 +94,15 @@ final class MoneyNormalizer extends AbstractNormalizer
         private readonly MoneyFormat $format = MoneyFormat::Money,
         private readonly OnInvalid $onInvalid = OnInvalid::Error,
     ) {
-        self::assertStringList('currencies', $currencies);
         self::assertStringList('accepted', $accepted);
         self::assertStringMap('symbols', $symbols);
         self::check([] !== $currencies, 'currencies', 'At least one currency list is required.');
 
         foreach ($currencies as $index => $list) {
-            self::check(\in_array($list, self::CURRENCY_LISTS, true), 'currencies', sprintf('The currency list must be one of "%s".', implode('", "', self::CURRENCY_LISTS)), sprintf('currencies[%d]', $index));
+            self::check($list instanceof CurrencyList, 'currencies', sprintf('Expected a %s, got "%s".', CurrencyList::class, get_debug_type($list)), sprintf('currencies[%d]', $index));
         }
 
-        $this->currencyList = new AggregateCurrencies(array_map(static fn (string $list): Currencies => match ($list) {
-            'bitcoin' => new BitcoinCurrencies(),
-            'crypto' => new CryptoCurrencies(),
-            default => new ISOCurrencies(),
-        }, $currencies));
+        $this->currencyList = new AggregateCurrencies(array_map(static fn (CurrencyList $list): Currencies => $list->currencies(), $currencies));
 
         self::check(null === $currency || $this->exists($currency), 'currency', sprintf('The currency "%s" is unknown.', (string) $currency));
 

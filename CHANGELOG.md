@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The currency lists are a list of `CurrencyList` enums (`CurrencyList::Iso`, `Bitcoin`, `Crypto`), which replaces
+  `MoneyNormalizer::CURRENCY_LISTS`.
 - Requires `ang3/php-normalizer` 0.2, whose number normalizer no longer strips the currencies: any currency symbol which
   is not the detected one is an invalid number.
 

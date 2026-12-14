@@ -11,6 +11,7 @@ namespace Ang3\Component\Normalizer\Money\Tests;
 
 use Ang3\Component\Normalizer\Exception\InvalidParameterException;
 use Ang3\Component\Normalizer\Exception\NormalizationException;
+use Ang3\Component\Normalizer\Money\CurrencyList;
 use Ang3\Component\Normalizer\Money\MoneyFormat;
 use Ang3\Component\Normalizer\Money\MoneyNormalizer;
 use Ang3\Component\Normalizer\Number\DecimalSeparator;
@@ -39,8 +40,8 @@ final class MoneyNormalizerTest extends TestCase
         yield 'dinar with 3 decimals' => [$array(), '1.234 TND', ['amount' => '1234', 'currency' => 'TND']];
         yield 'integer' => [$array(currency: 'EUR'), 1999, ['amount' => '199900', 'currency' => 'EUR']];
         yield 'float' => [$array(currency: 'EUR'), 19.99, ['amount' => '1999', 'currency' => 'EUR']];
-        yield 'bitcoin' => [$array(currencies: ['iso', 'bitcoin']), '0.00012345 XBT', ['amount' => '12345', 'currency' => 'XBT']];
-        yield 'crypto' => [$array(currencies: ['crypto']), '1.5 ETH', ['amount' => '150000000', 'currency' => 'ETH']];
+        yield 'bitcoin' => [$array(currencies: [CurrencyList::Iso, CurrencyList::Bitcoin]), '0.00012345 XBT', ['amount' => '12345', 'currency' => 'XBT']];
+        yield 'crypto' => [$array(currencies: [CurrencyList::Crypto]), '1.5 ETH', ['amount' => '150000000', 'currency' => 'ETH']];
         yield 'rounding' => [$array(currency: 'EUR', rounding: Rounding::HalfUp), '1.235', ['amount' => '124', 'currency' => 'EUR']];
         yield 'spreadsheet float artifact rounded' => [$array(currency: 'EUR', rounding: Rounding::HalfUp), '12.349999999999', ['amount' => '1235', 'currency' => 'EUR']];
         yield 'truncation' => [$array(currency: 'EUR', decimalSeparator: DecimalSeparator::Comma, rounding: Rounding::Down), '12,349', ['amount' => '1234', 'currency' => 'EUR']];

@@ -43,7 +43,7 @@ calcul en virgule flottante (`12.349999999999` pour 12,35), que `HalfUp` ramène
 |------------------------|-------------------------|---------------------|--------------------------------------------------------------------------|
 | `$currency`            | `?string`               | `null`              | Devise des montants sans devise détectée.                                |
 | `$detect`              | `bool`                  | `true`              | Détecter un code ou un symbole de devise dans les valeurs.               |
-| `$currencies`          | `list<string>`          | `['iso']`           | Listes de devises : `iso` (ISO 4217), `bitcoin` (XBT), `crypto` (moneyphp). |
+| `$currencies`          | `list<CurrencyList>`    | `[CurrencyList::Iso]` | Listes de devises : `Iso` (ISO 4217), `Bitcoin` (XBT), `Crypto` (moneyphp). |
 | `$accepted`            | `list<string>`          | `[]`                | Devises acceptées (toutes quand vide).                                   |
 | `$symbols`             | `array<string, string>` | `€` EUR, `$` USD, `£` GBP, `¥` JPY | Devise des symboles détectés dans les valeurs.            |
 | `$rounding`            | `Rounding`              | `Error`             | Plus de décimales que la devise : `Error`, `HalfUp`, `HalfEven`, `Down`, `Up`. |
